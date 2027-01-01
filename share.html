@@ -16,12 +16,10 @@ small{display:block;margin-top:16px;color:#9a8a9c;font-size:13px;line-height:1.5
 <small id="m">카카오톡, 문자, 지메일 등 원하는 앱을 고르면 돼요.</small>
 <script>
 var F=null,T='',SUB='',URL_='',tm,$=function(i){return document.getElementById(i);};
-var noFile=false;try{noFile=localStorage.getItem('cm_nofile')==='1';}catch(e){}
+
 try{var h=decodeURIComponent(location.hash.slice(1));if(h){$('t').textContent=h;document.title=h;}}catch(e){}
-function canFile(){try{return !noFile&&F&&navigator.canShare&&navigator.canShare({files:[F]});}catch(e){return false;}}
-function paint(){var s=$('s');if(!F){s.disabled=true;return;}
-  if(canFile()){s.disabled=false;s.textContent='📤 공유하기';return;}
-  s.disabled=!URL_;s.textContent=URL_?'📤 공유하기':'링크 만드는 중...';}
+function paint(){var s=$('s');if(!F){s.disabled=true;return;} s.disabled=!URL_;s.textContent=URL_?'📤 공유하기':'링크 만드는 중...';}
+function paint(){var s=$('s');if(!F){s.disabled=true;return;} s.disabled=!URL_;s.textContent=URL_?'📤 공유하기':'링크 만드는 중...';}
 function ask(){try{if(window.opener)window.opener.postMessage({t:'cm-ready'},'*');}catch(e){}}
 ask();tm=setInterval(ask,600);
 setTimeout(function(){if(!F){clearInterval(tm);$('u').textContent='시험지를 받지 못했어요. 앱에서 공유하기를 다시 눌러 주세요.';}},60000);
@@ -37,18 +35,9 @@ window.addEventListener('message',function(e){
 function copyLink(){var done=function(){$('m').textContent='링크를 복사했어요. 카톡 대화창에 붙여넣기 해 주세요.';};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(T+' '+URL_).then(done,function(){prompt('이 링크를 복사해 보내 주세요',URL_);});else prompt('이 링크를 복사해 보내 주세요',URL_);}
 $('s').onclick=function(){
-  if(!F)return;
-  if(canFile()){
-    navigator.share({files:[F]}).catch(function(e){
-      if(e&&e.name==='AbortError')return;
-      noFile=true;try{localStorage.setItem('cm_nofile','1');}catch(x){}
-      $('m').textContent='이 브라우저는 파일 공유가 막혀 있어서 링크로 보낼게요. 공유하기를 한 번 더 눌러 주세요.';paint();
-    });
-    return;
-  }
-  if(!URL_)return;
+  if(!URL_){$('m').textContent='링크 만드는 중이에요. 잠시만 기다려 주세요.';return;}
   if(!navigator.share){copyLink();return;}
   navigator.share({title:T,text:T+' ('+SUB+' 시험지)',url:URL_}).catch(function(e){if(e&&e.name==='AbortError')return;copyLink();});
-};
+};};
 </script>
 </body></html>
