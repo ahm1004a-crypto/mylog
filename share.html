@@ -15,22 +15,40 @@ small{display:block;margin-top:16px;color:#9a8a9c;font-size:13px;line-height:1.5
 <a id="d" hidden>⬇️ PDF로 저장</a>
 <small id="m">카카오톡, 문자, 지메일 등 원하는 앱을 고르면 돼요.</small>
 <script>
-var F=null,T='',tm;
-try{var h=decodeURIComponent(location.hash.slice(1));if(h){document.getElementById('t').textContent=h;document.title=h;}}catch(e){}
+var F=null,T='',SUB='',URL_='',tm,$=function(i){return document.getElementById(i);};
+var noFile=false;try{noFile=localStorage.getItem('cm_nofile')==='1';}catch(e){}
+try{var h=decodeURIComponent(location.hash.slice(1));if(h){$('t').textContent=h;document.title=h;}}catch(e){}
+function canFile(){try{return !noFile&&F&&navigator.canShare&&navigator.canShare({files:[F]});}catch(e){return false;}}
+function paint(){var s=$('s');if(!F){s.disabled=true;return;}
+  if(canFile()){s.disabled=false;s.textContent='📤 공유하기';return;}
+  s.disabled=!URL_;s.textContent=URL_?'📤 공유하기':'링크 만드는 중...';}
 function ask(){try{if(window.opener)window.opener.postMessage({t:'cm-ready'},'*');}catch(e){}}
 ask();tm=setInterval(ask,600);
-setTimeout(function(){if(!F){clearInterval(tm);document.getElementById('u').textContent='시험지를 받지 못했어요. 앱에서 공유하기를 다시 눌러 주세요.';}},60000);
+setTimeout(function(){if(!F){clearInterval(tm);$('u').textContent='시험지를 받지 못했어요. 앱에서 공유하기를 다시 눌러 주세요.';}},60000);
 window.addEventListener('message',function(e){
-  var o=e.data;if(!o||o.t!=='cm-pdf'||F)return;clearInterval(tm);
-  F=new File([o.blob],o.name||'시험지.pdf',{type:'application/pdf'});T=o.title||'시험지';
-  document.getElementById('t').textContent=T;document.getElementById('u').textContent=(o.sub||'')+' 준비됐어요!';
-  var d=document.getElementById('d');d.href=URL.createObjectURL(o.blob);d.download=F.name;d.hidden=false;
-  var s=document.getElementById('s');s.disabled=false;
-  if(!(navigator.canShare&&navigator.canShare({files:[F]}))){s.hidden=true;document.getElementById('m').textContent='이 기기에서는 바로 공유가 안 돼요. PDF로 저장한 뒤 카톡에서 파일로 보내 주세요.';}
+  var o=e.data;if(!o)return;
+  if(o.t==='cm-url'&&o.url){URL_=o.url;paint();return;}
+  if(o.t!=='cm-pdf'||F)return;clearInterval(tm);
+  var dt=new Date();F=new File([o.blob],'changyun-math-'+(dt.getMonth()+1)+'-'+dt.getDate()+'.pdf',{type:'application/pdf'});T=o.title||'시험지';SUB=o.sub||'';if(o.url)URL_=o.url;
+  $('t').textContent=T;$('u').textContent=SUB+' 준비됐어요!';
+  var d=$('d');d.href=URL.createObjectURL(o.blob);d.download=F.name;d.hidden=false;
+  paint();
 });
-document.getElementById('s').onclick=function(){
+function copyLink(){var done=function(){$('m').textContent='링크를 복사했어요. 카톡 대화창에 붙여넣기 해 주세요.';};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(T+' '+URL_).then(done,function(){prompt('이 링크를 복사해 보내 주세요',URL_);});else prompt('이 링크를 복사해 보내 주세요',URL_);}
+$('s').onclick=function(){
   if(!F)return;
-  navigator.share({files:[F],title:T}).catch(function(e){if(e&&e.name!=='AbortError')document.getElementById('m').textContent='공유하지 못했어요: '+e.message;});
+  if(canFile()){
+    navigator.share({files:[F]}).catch(function(e){
+      if(e&&e.name==='AbortError')return;
+      noFile=true;try{localStorage.setItem('cm_nofile','1');}catch(x){}
+      $('m').textContent='이 브라우저는 파일 공유가 막혀 있어서 링크로 보낼게요. 공유하기를 한 번 더 눌러 주세요.';paint();
+    });
+    return;
+  }
+  if(!URL_)return;
+  if(!navigator.share){copyLink();return;}
+  navigator.share({title:T,text:T+' ('+SUB+' 시험지)',url:URL_}).catch(function(e){if(e&&e.name==='AbortError')return;copyLink();});
 };
 </script>
 </body></html>
